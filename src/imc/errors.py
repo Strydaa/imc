@@ -4,3 +4,7 @@ class ImcError(Exception):
 
 class InputError(ImcError):
     pass
+
+
+class FormatError(ImcError):
+    pass

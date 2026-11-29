@@ -1,35 +1,11 @@
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 import pytest
+from helpers import make_annotations, make_graph as _make_graph
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
-ID_BASE = 720575940600000000
-
-
-def _make_graph(n_neurons, n_edges, seed=0):
-    rng = np.random.default_rng(seed)
-    ids = ID_BASE + rng.permutation(n_neurons * 7)[:n_neurons].astype(np.int64)
-    n_edges = min(n_edges, n_neurons * n_neurons)
-    keys = rng.choice(n_neurons * n_neurons, size=n_edges, replace=False)
-    pre = (keys // n_neurons).astype(np.int64)
-    post = (keys % n_neurons).astype(np.int64)
-    sign_of_neuron = rng.choice(np.array([-1, 1], dtype=np.int64), size=n_neurons)
-    conn = rng.integers(1, 51, size=n_edges).astype(np.int64)
-    exc = sign_of_neuron[pre]
-    df = pd.DataFrame(
-        {
-            "Presynaptic_ID": ids[pre],
-            "Postsynaptic_ID": ids[post],
-            "Presynaptic_Index": pre,
-            "Postsynaptic_Index": post,
-            "Connectivity": conn,
-            "Excitatory": exc,
-            "Excitatory x Connectivity": exc * conn,
-        }
-    )
-    return ids, df.sort_values(["Presynaptic_Index", "Postsynaptic_Index"], ignore_index=True)
+ANNOTATIONS_TSV = DATA_DIR / "Supplemental_file1_neuron_annotations.tsv"
 
 
 def _write_inputs(tmp_path, ids, df):
@@ -43,6 +19,11 @@ def _write_inputs(tmp_path, ids, df):
 @pytest.fixture
 def make_graph():
     return _make_graph
+
+
+@pytest.fixture
+def annotations_for():
+    return make_annotations
 
 
 @pytest.fixture
@@ -60,7 +41,7 @@ def graph():
     return _make_graph(50, 300, seed=1)
 
 
-@pytest.fixture
+@pytest.fixture(scope="session")
 def real_data():
     parquets = sorted(DATA_DIR.glob("*.parquet"))
     csvs = sorted(DATA_DIR.glob("*.csv*"))
@@ -70,3 +51,19 @@ def real_data():
             f"{[p.name for p in parquets]} / {[p.name for p in csvs]}"
         )
     return parquets[0], csvs[0]
+
+
+@pytest.fixture(scope="session")
+def real_loaded(real_data):
+    from imc.io import load
+
+    return load(*real_data)
+
+
+@pytest.fixture(scope="session")
+def real_annotations(real_loaded):
+    if not ANNOTATIONS_TSV.exists():
+        pytest.skip(f"{ANNOTATIONS_TSV.name} not in data/")
+    from imc.order import read_annotations
+
+    return read_annotations(ANNOTATIONS_TSV, real_loaded[0])
