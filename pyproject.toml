@@ -1,0 +1,26 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "imc"
+version = "0.1.0"
+description = "Kayıpsız ve sorgulanabilir konektom codec'i"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy",
+    "pandas",
+    "pyarrow",
+    "scipy",
+    "zstandard",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "hypothesis"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/imc"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["real: data/ içindeki gerçek FlyWire dosyalarını gerektirir"]
