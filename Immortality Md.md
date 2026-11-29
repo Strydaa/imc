@@ -19,10 +19,13 @@ Bu bir varsayım; 7. günden sonra 3-5 kişiyle sınanacak.
 | Kaynak Parquet (fazladan sütunlarla) | 100,8 MB |
 | scipy CSR npz (kimliksiz) | 48,5 MB |
 | Tek parça codec, orijinal sıra | 27,3 MB |
-| Tek parça, RCM sırası | 23,1 MB |
+| Tek parça, RCM sırası | 23,09 MB (önceki ortam, sürümler kaydedilmemiş); 22,85 MB (scipy 1.18.1, numpy 2.5.5) |
 | Tek parça, uzamsal (Morton) sıra | 21,9 MB |
 | Tek parça, hücre tipi sırası | 20,1 MB |
 | Tek parça, taraf>sınıf>tip sırası | 19,6 MB |
+
+RCM sonucu ortama göre değişti; nedeni doğrulanmadı (scipy sürümü olabilir).
+RESULTS.md'ye sürümler yazılır. Diğer dört sıralama iki ortamda aynı çıktı.
 
 Bloklu biçim henüz ölçülmedi. Blokların sıkıştırmayı bir miktar kötüleştirmesi beklenir.
 
