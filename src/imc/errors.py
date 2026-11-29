@@ -8,3 +8,7 @@ class InputError(ImcError):
 
 class FormatError(ImcError):
     pass
+
+
+class UnknownIdError(InputError):
+    pass

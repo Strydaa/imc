@@ -173,68 +173,86 @@ def _split_streams(data, names, code, where):
     return streams
 
 
+class Container(NamedTuple):
+    header: Header
+    entries: list
+    ids: np.ndarray
+    perm: np.ndarray
+    degree: np.ndarray
+    negative: np.ndarray
+
+
+def read_container(f) -> Container:
+    header = read_header(f)
+    f.seek(0, os.SEEK_END)
+    size = f.tell()
+    expected = header.index_pos + INDEX_ENTRY.size * header.n_blocks
+    if header.index_pos < HEADER.size or size != expected:
+        raise FormatError(
+            f"file size {size} does not match header (expected {expected}): "
+            "truncated or trailing data"
+        )
+
+    index_raw = _pread(f, header.index_pos, size - header.index_pos, "block index")
+    if zlib.crc32(index_raw) != header.crc_index:
+        raise FormatError("block index CRC mismatch")
+    entries = [
+        INDEX_ENTRY.unpack_from(index_raw, k * INDEX_ENTRY.size) for k in range(header.n_blocks)
+    ]
+
+    global_end = entries[0][0] if entries else header.index_pos
+    if not HEADER.size <= global_end <= header.index_pos:
+        raise FormatError("block index entry 0 is out of bounds")
+    position = global_end
+    for k, (start, length, _) in enumerate(entries):
+        if start != position or start + length > header.index_pos:
+            raise FormatError(f"block {k} is out of bounds or not contiguous")
+        position += length
+    if position != header.index_pos:
+        raise FormatError("blocks do not reach the block index")
+
+    global_raw = _pread(f, HEADER.size, global_end - HEADER.size, "global streams")
+    if zlib.crc32(global_raw) != header.crc_global:
+        raise FormatError("global streams CRC mismatch")
+    raw_ids, raw_perm, raw_degree, raw_sign = _split_streams(
+        global_raw, GLOBAL_STREAMS, header.compressor, "global streams"
+    )
+    ids, perm, degree, negative = codec.parse_globals(
+        header.n, raw_ids, raw_perm, raw_degree, raw_sign
+    )
+    if int(degree.sum()) != header.e:
+        raise FormatError(f"degrees add up to {int(degree.sum())} edges, header says {header.e}")
+    return Container(header, entries, ids, perm, degree, negative)
+
+
+def read_block(f, container, k):
+    header = container.header
+    start, length, crc = container.entries[k]
+    block = _pread(f, start, length, f"block {k}")
+    if zlib.crc32(block) != crc:
+        raise FormatError(f"block {k} CRC mismatch")
+    raw_gap, raw_count = _split_streams(block, BLOCK_STREAMS, header.compressor, f"block {k}")
+    lo = k * header.block_size
+    hi = min(lo + header.block_size, header.n)
+    edges = int(container.degree[lo:hi].sum())
+    gap, count = varint.decode(raw_gap), varint.decode(raw_count)
+    if len(gap) != edges or len(count) != edges:
+        raise FormatError(
+            f"block {k} holds {len(gap)} gaps and {len(count)} counts, expected {edges}"
+        )
+    return gap, count
+
+
 def read(path):
     with open(path, "rb") as f:
-        header = read_header(f)
-        f.seek(0, os.SEEK_END)
-        size = f.tell()
-        expected = header.index_pos + INDEX_ENTRY.size * header.n_blocks
-        if header.index_pos < HEADER.size or size != expected:
-            raise FormatError(
-                f"file size {size} does not match header (expected {expected}): "
-                "truncated or trailing data"
-            )
+        container = read_container(f)
+        blocks = [read_block(f, container, k) for k in range(container.header.n_blocks)]
 
-        index_raw = _pread(f, header.index_pos, size - header.index_pos, "block index")
-        if zlib.crc32(index_raw) != header.crc_index:
-            raise FormatError("block index CRC mismatch")
-        entries = [
-            INDEX_ENTRY.unpack_from(index_raw, k * INDEX_ENTRY.size) for k in range(header.n_blocks)
-        ]
-
-        global_end = entries[0][0] if entries else header.index_pos
-        if not HEADER.size <= global_end <= header.index_pos:
-            raise FormatError("block index entry 0 is out of bounds")
-        position = global_end
-        for k, (start, length, _) in enumerate(entries):
-            if start != position or start + length > header.index_pos:
-                raise FormatError(f"block {k} is out of bounds or not contiguous")
-            position += length
-        if position != header.index_pos:
-            raise FormatError("blocks do not reach the block index")
-
-        global_raw = _pread(f, HEADER.size, global_end - HEADER.size, "global streams")
-        if zlib.crc32(global_raw) != header.crc_global:
-            raise FormatError("global streams CRC mismatch")
-        raw_ids, raw_perm, raw_degree, raw_sign = _split_streams(
-            global_raw, GLOBAL_STREAMS, header.compressor, "global streams"
-        )
-        ids, perm, degree, negative = codec.parse_globals(
-            header.n, raw_ids, raw_perm, raw_degree, raw_sign
-        )
-        if int(degree.sum()) != header.e:
-            raise FormatError(f"degrees add up to {int(degree.sum())} edges, header says {header.e}")
-
-        gaps, counts = [], []
-        for k, (start, length, crc) in enumerate(entries):
-            block = _pread(f, start, length, f"block {k}")
-            if zlib.crc32(block) != crc:
-                raise FormatError(f"block {k} CRC mismatch")
-            raw_gap, raw_count = _split_streams(block, BLOCK_STREAMS, header.compressor, f"block {k}")
-            lo = k * header.block_size
-            hi = min(lo + header.block_size, header.n)
-            edges = int(degree[lo:hi].sum())
-            gap, count = varint.decode(raw_gap), varint.decode(raw_count)
-            if len(gap) != edges or len(count) != edges:
-                raise FormatError(
-                    f"block {k} holds {len(gap)} gaps and {len(count)} counts, expected {edges}"
-                )
-            gaps.append(gap)
-            counts.append(count)
-
-    gap = np.concatenate(gaps) if gaps else np.zeros(0, dtype=np.int64)
-    weight = (np.concatenate(counts) if counts else np.zeros(0, dtype=np.int64)) + 1
-    return header, ids, codec.assemble(ids, perm, degree, negative, gap, weight)
+    gap = np.concatenate([g for g, _ in blocks]) if blocks else np.zeros(0, dtype=np.int64)
+    count = np.concatenate([c for _, c in blocks]) if blocks else np.zeros(0, dtype=np.int64)
+    ids, perm = container.ids, container.perm
+    df = codec.assemble(ids, perm, container.degree, container.negative, gap, count + 1)
+    return container.header, ids, df
 
 
 def compress(

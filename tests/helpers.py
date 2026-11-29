@@ -1,5 +1,11 @@
+import struct
+import zlib
+
 import numpy as np
 import pandas as pd
+
+from imc import ORDERS, compute_order
+from imc import format as imc_format
 
 ID_BASE = 720575940600000000
 
@@ -63,3 +69,44 @@ def write_annotation_tsv(path, ann):
     frame = ann.reset_index()
     frame["supervoxel_id"] = 1
     frame.to_csv(path, sep="\t", index=False)
+
+
+HEADER = struct.Struct("<4sHBBQQIIQII12sI")
+INDEX_ENTRY = struct.Struct("<QQI")
+
+
+def write_file(path, ids, df, order="original", block_size=4, compressor="lzma", annotations=None):
+    perm = compute_order(
+        order,
+        df["Presynaptic_Index"].to_numpy(),
+        df["Postsynaptic_Index"].to_numpy(),
+        len(ids),
+        annotations,
+    )
+    imc_format.write(path, ids, df, perm, ORDERS.index(order), block_size, compressor)
+    return path
+
+
+def parse(path):
+    raw = path.read_bytes()
+    fields = HEADER.unpack_from(raw, 0)
+    entries = [
+        INDEX_ENTRY.unpack_from(raw, fields[8] + i * INDEX_ENTRY.size) for i in range(fields[7])
+    ]
+    return raw, fields, entries
+
+
+def fix_header_crc(data):
+    data[60:64] = struct.pack("<I", zlib.crc32(bytes(data[:60])))
+
+
+def graph_case(case):
+    if case == "no-outgoing":
+        ids, df = make_graph(20, 100, seed=8)
+        return ids, df[df["Presynaptic_Index"] < 5].reset_index(drop=True)
+    return {
+        "random": lambda: make_graph(60, 400, seed=7),
+        "single": lambda: make_graph(1, 1),
+        "empty": lambda: make_graph(6, 0),
+        "complete": lambda: make_graph(9, 81, seed=9),
+    }[case]()

@@ -7,7 +7,17 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-from helpers import make_annotations, make_graph, write_annotation_tsv
+from helpers import (
+    HEADER,
+    INDEX_ENTRY,
+    fix_header_crc,
+    graph_case,
+    make_annotations,
+    make_graph,
+    parse,
+    write_annotation_tsv,
+    write_file,
+)
 from hypothesis import given, settings, strategies as st
 
 from imc import (
@@ -16,56 +26,16 @@ from imc import (
     FormatError,
     InputError,
     compress,
-    compute_order,
     decompress,
     load,
 )
 from imc import format as imc_format
 
-HEADER = struct.Struct("<4sHBBQQIIQII12sI")
-INDEX_ENTRY = struct.Struct("<QQI")
 COMPRESSORS = ("lzma", "zstd")
-
-
-def write_file(path, ids, df, order="original", block_size=4, compressor="lzma", annotations=None):
-    perm = compute_order(
-        order,
-        df["Presynaptic_Index"].to_numpy(),
-        df["Postsynaptic_Index"].to_numpy(),
-        len(ids),
-        annotations,
-    )
-    imc_format.write(path, ids, df, perm, ORDERS.index(order), block_size, compressor)
-    return path
 
 
 def assert_same(out, df):
     pd.testing.assert_frame_equal(out, df[list(REQUIRED_COLUMNS)])
-
-
-def parse(path):
-    raw = path.read_bytes()
-    fields = HEADER.unpack_from(raw, 0)
-    entries = [
-        INDEX_ENTRY.unpack_from(raw, fields[8] + i * INDEX_ENTRY.size) for i in range(fields[7])
-    ]
-    return raw, fields, entries
-
-
-def fix_header_crc(data):
-    data[60:64] = struct.pack("<I", zlib.crc32(bytes(data[:60])))
-
-
-def graph_case(case):
-    if case == "no-outgoing":
-        ids, df = make_graph(20, 100, seed=8)
-        return ids, df[df["Presynaptic_Index"] < 5].reset_index(drop=True)
-    return {
-        "random": lambda: make_graph(60, 400, seed=7),
-        "single": lambda: make_graph(1, 1),
-        "empty": lambda: make_graph(6, 0),
-        "complete": lambda: make_graph(9, 81, seed=9),
-    }[case]()
 
 
 @pytest.fixture
