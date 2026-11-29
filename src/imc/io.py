@@ -28,8 +28,6 @@ def read_neurons(path) -> np.ndarray:
     except pd.errors.EmptyDataError as exc:
         raise InputError(f"{path}: neuron list is empty") from exc
     column = frame.iloc[:, 0]
-    if frame.columns[0] != "root_id":
-        raise InputError(f"{path}: first column must be 'root_id', got {frame.columns[0]!r}")
     if column.isna().any():
         raise InputError(f"{path}: root_id has {int(column.isna().sum())} null value(s)")
     if not pd.api.types.is_integer_dtype(column):

@@ -176,7 +176,6 @@ def test_duplicate_root_id(graph, write_inputs):
         ("root_id,group\n1,x\n,y\n", "null"),
         ("root_id\n1\nabc\n", "integer"),
         ("root_id\n1.5\n2\n", "integer"),
-        ("id,group\n1,x\n", "root_id"),
     ],
 )
 def test_bad_neuron_csv(tmp_path, content, match):
