@@ -95,31 +95,19 @@ def _expect_length(name, actual, expected):
         raise FormatError(f"stream {name!r} has {actual} entries, expected {expected}")
 
 
-def decode_single(blob) -> tuple[np.ndarray, pd.DataFrame]:
-    n, _, (raw_ids, raw_perm, raw_degree, raw_sign, raw_gap, raw_count) = _read_streams(blob)
-
-    _expect_length("ids", len(raw_ids), 8 * n)
-    ids = np.frombuffer(raw_ids, dtype="<i8").astype(np.int64)
-    perm = varint.decode(raw_perm)
-    _expect_length("perm", len(perm), n)
-    if n and (perm.max() >= n or np.bincount(perm, minlength=n).max() != 1):
-        raise FormatError("stream 'perm' is not a permutation")
-    degree = varint.decode(raw_degree)
-    _expect_length("degree", len(degree), n)
-    _expect_length("sign", len(raw_sign), (n + 7) // 8)
-    negative = np.unpackbits(np.frombuffer(raw_sign, dtype=np.uint8), count=n).astype(bool)
-    edges = int(degree.sum())
-    gap = varint.decode(raw_gap)
-    _expect_length("gap", len(gap), edges)
-    weight = varint.decode(raw_count) + 1
-    _expect_length("count", len(weight), edges)
-
-    r = np.repeat(np.arange(n), degree)
+def targets(degree, gap):
+    """Undo the delta coding: absolute target (new numbering) of every edge."""
     run = np.cumsum(gap + 1)
     row_start = np.cumsum(degree) - degree
     base = np.repeat(np.r_[0, run][row_start], degree)
-    c = run - base - 1
-    if edges and (c.min() < 0 or c.max() >= n):
+    return run - base - 1
+
+
+def assemble(ids, perm, degree, negative, gap, weight) -> pd.DataFrame:
+    n = len(ids)
+    r = np.repeat(np.arange(n), degree)
+    c = targets(degree, gap)
+    if len(c) and (c.min() < 0 or c.max() >= n):
         raise FormatError("decoded target is outside the neuron range")
 
     pre, post = perm[r], perm[c]
@@ -135,4 +123,29 @@ def decode_single(blob) -> tuple[np.ndarray, pd.DataFrame]:
         "Excitatory": sign,
         "Excitatory x Connectivity": sign * weight,
     }
-    return ids, pd.DataFrame({name: columns[name] for name in REQUIRED_COLUMNS})
+    return pd.DataFrame({name: columns[name] for name in REQUIRED_COLUMNS})
+
+
+def parse_globals(n, raw_ids, raw_perm, raw_degree, raw_sign):
+    _expect_length("ids", len(raw_ids), 8 * n)
+    ids = np.frombuffer(raw_ids, dtype="<i8").astype(np.int64)
+    perm = varint.decode(raw_perm)
+    _expect_length("perm", len(perm), n)
+    if n and (perm.max() >= n or np.bincount(perm, minlength=n).max() != 1):
+        raise FormatError("stream 'perm' is not a permutation")
+    degree = varint.decode(raw_degree)
+    _expect_length("degree", len(degree), n)
+    _expect_length("sign", len(raw_sign), (n + 7) // 8)
+    negative = np.unpackbits(np.frombuffer(raw_sign, dtype=np.uint8), count=n).astype(bool)
+    return ids, perm, degree, negative
+
+
+def decode_single(blob) -> tuple[np.ndarray, pd.DataFrame]:
+    n, _, (raw_ids, raw_perm, raw_degree, raw_sign, raw_gap, raw_count) = _read_streams(blob)
+    ids, perm, degree, negative = parse_globals(n, raw_ids, raw_perm, raw_degree, raw_sign)
+    edges = int(degree.sum())
+    gap = varint.decode(raw_gap)
+    _expect_length("gap", len(gap), edges)
+    weight = varint.decode(raw_count) + 1
+    _expect_length("count", len(weight), edges)
+    return ids, assemble(ids, perm, degree, negative, gap, weight)

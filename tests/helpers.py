@@ -57,3 +57,9 @@ def make_annotations(ids, seed=0):
     unannotated = rng.random(n) < 0.05
     ann.loc[unannotated, :] = np.nan
     return ann
+
+
+def write_annotation_tsv(path, ann):
+    frame = ann.reset_index()
+    frame["supervoxel_id"] = 1
+    frame.to_csv(path, sep="\t", index=False)

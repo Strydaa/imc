@@ -67,3 +67,10 @@ def real_annotations(real_loaded):
     from imc.order import read_annotations
 
     return read_annotations(ANNOTATIONS_TSV, real_loaded[0])
+
+
+@pytest.fixture(scope="session")
+def real_annotations_path():
+    if not ANNOTATIONS_TSV.exists():
+        pytest.skip(f"{ANNOTATIONS_TSV.name} not in data/")
+    return ANNOTATIONS_TSV
