@@ -273,7 +273,7 @@ def test_query_usage_errors_exit_2(capsys, env, args):
 
 def test_usage_errors(capsys, env):
     assert run(capsys)[0] == 2
-    assert run(capsys, "bench", env.conn, env.neurons)[0] == 2
+    assert run(capsys, "frobnicate", env.conn, env.neurons)[0] == 2
     assert run(capsys, "decompress", env.good)[0] == 2
     code, stdout, _ = run(capsys, "--help")
     assert code == 0

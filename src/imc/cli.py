@@ -7,9 +7,10 @@ from pathlib import Path
 import numpy as np
 
 import imc
+from imc import compare
 from imc import format as imc_format
 from imc.errors import FormatError, ImcError
-from imc.io import REQUIRED_COLUMNS, load
+from imc.io import load
 from imc.order import ORDERS
 
 COMPRESSOR_NAMES = {code: name for name, code in imc_format.COMPRESSORS.items()}
@@ -25,6 +26,16 @@ VERIFY_DESCRIPTION = (
     "Read every block of an .imc file (checking each block CRC) and compare the result\n"
     "with the source tables, neuron ids and all seven columns. Exit code 0 if identical,\n"
     "1 if the file is damaged or differs from the source."
+)
+
+
+BENCH_DESCRIPTION = (
+    "Measure file size, speed and memory. Every task runs in its own process, in the\n"
+    "foreground, one after another, and its result is appended to the results file as soon\n"
+    "as it finishes, so an interrupted run resumes where it stopped.\n\n"
+    "Without --stage only the plan and the status of every task are printed.\n"
+    "Heavy tasks (compress, competitors, verify) refuse to start when too little memory is free.\n"
+    "Stages: info-query, compress, query, competitors, verify. --report writes the report."
 )
 
 
@@ -84,28 +95,10 @@ def cmd_decompress(args):
     return 0
 
 
-def _first_difference(file_ids, file_df, ids, df):
-    if len(file_ids) != len(ids):
-        return f"neuron count differs (file {len(file_ids)}, source {len(ids)})"
-    different = np.flatnonzero(file_ids != ids)
-    if len(different):
-        return f"neuron ids differ in {len(different)} places, first at index {int(different[0])}"
-    if len(file_df) != len(df):
-        return f"connection count differs (file {len(file_df)}, source {len(df)})"
-    for column in REQUIRED_COLUMNS:
-        different = np.flatnonzero(file_df[column].to_numpy() != df[column].to_numpy())
-        if len(different):
-            return (
-                f"column {column!r} differs in {len(different)} of {len(df)} rows, "
-                f"first at row {int(different[0])}"
-            )
-    return None
-
-
 def cmd_verify(args):
     _, file_ids, file_df = imc_format.read(args.file)
     ids, df = load(args.conn, args.neurons)
-    problem = _first_difference(file_ids, file_df, ids, df)
+    problem = compare.first_difference(file_ids, file_df, ids, df)
     if problem:
         raise _Mismatch(f"file is intact but does not match the source: {problem}")
     print(
@@ -178,6 +171,12 @@ def cmd_query(args):
     return 0
 
 
+def cmd_bench(args):
+    from imc import bench
+
+    return bench.run(args)
+
+
 def build_parser():
     parser = argparse.ArgumentParser(
         prog="imc", description="Lossless, queryable connectome codec."
@@ -225,6 +224,28 @@ def build_parser():
     p.add_argument("--top", type=_positive_int, default=DEFAULT_TOP, metavar="N")
     p.add_argument("--json", action="store_true", help="print one JSON object")
     p.set_defaults(func=cmd_query)
+
+    p = commands.add_parser(
+        "bench",
+        help="measure size, speed and memory, one task per process",
+        description=BENCH_DESCRIPTION,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    p.add_argument("conn", nargs="?", metavar="CONN")
+    p.add_argument("neurons", nargs="?", metavar="NEURONS")
+    p.add_argument("--annotations", help="annotation TSV (needed by --stage compress)")
+    p.add_argument("--stage", choices=("info-query", "compress", "query", "competitors", "verify"))
+    p.add_argument("--report", action="store_true", help="write the report from the results file")
+    p.add_argument("--only", metavar="B:COMPRESSOR[,...]", help="restrict grid tasks, e.g. 1024:lzma")
+    p.add_argument("--file", action="append", default=[], metavar="IMC", help="extra .imc file to measure")
+    p.add_argument("--block-sizes", default="256,1024,4096,16384", metavar="LIST")
+    p.add_argument("--work-dir", metavar="DIR", help="where grid files are written (default: temp dir)")
+    p.add_argument("--results", default="bench/results.jsonl", metavar="FILE")
+    p.add_argument("--report-out", default="bench/RESULTS.md", metavar="FILE")
+    p.add_argument("--min-free-gb", type=float, metavar="GIB", help="free memory required before a heavy task")
+    p.add_argument("--task-timeout", type=int, default=1800, metavar="SECONDS")
+    p.add_argument("--n-queries", type=_positive_int, default=1000, metavar="N")
+    p.set_defaults(func=cmd_bench)
 
     return parser
 
