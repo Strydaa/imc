@@ -29,7 +29,7 @@ BENCH_ORDER = "side-class-type"
 DEFAULT_QUERIES = 1000
 QUERY_SEED = 0
 GIB = 1024**3
-GUESS_FREE_GB = {"compress": 3.5, "competitor": 3.5, "verify": 4.5}
+GUESS_FREE_GB = {"compress": 2.0, "competitor": 3.5, "verify": 4.5}
 SAFETY_FACTOR = 1.3
 HEAVY_KINDS = tuple(GUESS_FREE_GB)
 DEFAULT_TIMEOUT = 1800
@@ -448,6 +448,9 @@ def _compress_worker(task):
     ids, df = load(task["conn"], task["neurons"])
     load_s = time.perf_counter() - start
     after_load = peak_memory()
+    connections = len(df)
+    synapses = int(df["Connectivity"].sum())
+    df = df[["Presynaptic_Index", "Postsynaptic_Index", "Connectivity", "Excitatory"]]
 
     start = time.perf_counter()
     table = None
@@ -472,8 +475,6 @@ def _compress_worker(task):
     peak = peak_memory()
 
     size = out.stat().st_size
-    connections = len(df)
-    synapses = int(df["Connectivity"].sum())
     return {
         "file": task["file"], "block_size": task["block_size"], "compressor": task["compressor"],
         "order": task["order"], "size_bytes": size, "sha256": sha256_file(out),

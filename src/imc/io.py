@@ -42,27 +42,50 @@ def read_neurons(path) -> np.ndarray:
     return ids
 
 
-def read_connections(path, ids: np.ndarray) -> pd.DataFrame:
+def _read_columns(path):
+    """Read the required columns into int64 arrays, one Parquet row group at a time."""
     try:
-        present = pq.read_schema(path).names
-        missing = [c for c in REQUIRED_COLUMNS if c not in present]
+        parquet = pq.ParquetFile(path)
+        schema = parquet.schema_arrow
+        missing = [c for c in REQUIRED_COLUMNS if c not in schema.names]
         if missing:
             raise InputError(f"{path}: missing column(s): {missing}")
-        table = pq.read_table(path, columns=list(REQUIRED_COLUMNS))
+        names = list(REQUIRED_COLUMNS)
+        columns = {name: np.empty(parquet.metadata.num_rows, dtype=np.int64) for name in names}
+        integer = {name: pa.types.is_integer(schema.field(name).type) for name in names}
+        nulls = dict.fromkeys(names, 0)
+        overflow = set()
+        offset = 0
+        for group in range(parquet.metadata.num_row_groups):
+            table = parquet.read_row_group(group, columns=names)
+            for name in names:
+                column = table.column(name)
+                nulls[name] += column.null_count
+                if nulls[name] or not integer[name] or name in overflow:
+                    continue
+                try:
+                    columns[name][offset : offset + len(column)] = column.cast(pa.int64()).to_numpy()
+                except pa.ArrowInvalid:
+                    overflow.add(name)
+            offset += table.num_rows
+            del table, column
     except pa.ArrowException as exc:
         raise InputError(f"{path}: not a readable Parquet file: {exc}") from exc
 
-    columns = {}
-    for name in REQUIRED_COLUMNS:
-        column = table.column(name)
-        if column.null_count:
-            raise InputError(f"{path}: column {name!r} has {column.null_count} null value(s)")
-        if not pa.types.is_integer(column.type):
-            raise InputError(f"{path}: column {name!r} must be an integer type, got {column.type}")
-        try:
-            columns[name] = column.cast(pa.int64()).to_numpy()
-        except pa.ArrowInvalid as exc:
-            raise InputError(f"{path}: column {name!r} does not fit in int64") from exc
+    for name in names:
+        if nulls[name]:
+            raise InputError(f"{path}: column {name!r} has {nulls[name]} null value(s)")
+        if not integer[name]:
+            raise InputError(
+                f"{path}: column {name!r} must be an integer type, got {schema.field(name).type}"
+            )
+        if name in overflow:
+            raise InputError(f"{path}: column {name!r} does not fit in int64")
+    return columns
+
+
+def read_connections(path, ids: np.ndarray) -> pd.DataFrame:
+    columns = _read_columns(path)
 
     n = len(ids)
     pre = columns["Presynaptic_Index"]
@@ -86,6 +109,7 @@ def read_connections(path, ids: np.ndarray) -> pd.DataFrame:
             f"{path}: duplicate pair ({duplicate_pre}, {duplicate_post}) by index; "
             f"{int(same_as_previous.sum())} extra row(s)"
         )
+    del keys, same_as_previous
 
     connectivity = columns["Connectivity"]
     excitatory = columns["Excitatory"]
@@ -109,7 +133,10 @@ def read_connections(path, ids: np.ndarray) -> pd.DataFrame:
     )
 
     order = np.lexsort((post, pre))
-    return pd.DataFrame({name: columns[name][order] for name in REQUIRED_COLUMNS})
+    del pre, post, connectivity, excitatory
+    for name in REQUIRED_COLUMNS:
+        columns[name] = columns[name][order]
+    return pd.DataFrame(columns, copy=False)
 
 
 def load(conn_path, neurons_path) -> tuple[np.ndarray, pd.DataFrame]:

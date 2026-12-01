@@ -99,7 +99,7 @@ def test_latest_ok_ignores_failed_records(tmp_path):
 
 
 def test_required_free_memory_uses_guess_then_measurement_then_override():
-    assert bench.required_free_bytes("compress", [], None) == int(3.5 * GIB)
+    assert bench.required_free_bytes("compress", [], None) == int(2.0 * GIB)
     records = [
         {"kind": "compress", "status": "ok", "peak_bytes": 2 * 10**9},
         {"kind": "compress", "status": "failed", "peak_bytes": 9 * 10**9},

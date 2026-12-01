@@ -3,6 +3,7 @@ import numpy as np
 from imc.errors import FormatError
 
 MAX_GROUP_BYTES = 9
+CHUNK = 1 << 20
 
 
 def encode(values) -> bytes:
@@ -15,8 +16,13 @@ def encode(values) -> bytes:
         raise ValueError("varint cannot encode negative values")
     if a.dtype.kind == "u" and a.max() > np.iinfo(np.int64).max:
         raise ValueError("varint values must fit in int64")
-    a = a.astype(np.uint64)
+    return b"".join(
+        _encode_chunk(a[start : start + CHUNK].astype(np.uint64))
+        for start in range(0, len(a), CHUNK)
+    )
 
+
+def _encode_chunk(a) -> bytes:
     size = np.ones(len(a), dtype=np.int64)
     for k in range(1, MAX_GROUP_BYTES):
         size += a >= (1 << (7 * k))

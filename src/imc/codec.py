@@ -20,14 +20,22 @@ def rows(pre, post, count, sign, perm, n):
     rank[perm] = np.arange(n)
     r, c = rank[pre], rank[post]
     order = np.lexsort((c, r))
-    r, c, w, s = r[order], c[order], count[order], sign[order]
+    r = r[order]
+    c = c[order]
+    w = count[order]
+    s = sign[order]
+    del order
 
     degree = np.bincount(r, minlength=n)
     first = np.ones(len(r), dtype=bool)
     first[1:] = r[1:] != r[:-1]
-    previous = np.zeros(len(c), dtype=np.int64)
-    previous[1:] = c[:-1]
-    gap = np.where(first, c, c - previous - 1)
+    shifted = np.zeros(len(c), dtype=np.int64)
+    shifted[1:] = c[:-1]
+    delta = c - shifted
+    del shifted
+    delta -= 1
+    gap = np.where(first, c, delta)
+    del delta
 
     row_sign = np.ones(n, dtype=np.int8)
     row_sign[r] = s
