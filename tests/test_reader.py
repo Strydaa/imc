@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-from helpers import graph_case, make_annotations, make_graph, parse, write_file
+from helpers import expected, graph_case, make_annotations, make_graph, parse, write_file
 from hypothesis import given, settings, strategies as st
 
 import imc
@@ -18,17 +18,6 @@ from imc import format as imc_format
 COMPRESSORS = ("lzma", "zstd")
 MEASURE_SCRIPT = Path(__file__).resolve().parent / "measure_reader.py"
 MEDIAN_TARGET_SECONDS = 0.050
-
-
-def expected(df, root_id):
-    rows = df[df["Presynaptic_ID"] == root_id]
-    return pd.DataFrame(
-        {
-            "post_id": rows["Postsynaptic_ID"].to_numpy(),
-            "count": rows["Connectivity"].to_numpy(),
-            "sign": rows["Excitatory"].to_numpy(),
-        }
-    )
 
 
 def assert_all_neighbors(graph, ids, df):

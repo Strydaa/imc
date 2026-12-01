@@ -163,3 +163,10 @@ def test_read_annotations_missing_column(make_graph, annotations_for, tmp_path):
     annotations_for(ids).drop(columns=["side"]).reset_index().to_csv(path, sep="\t", index=False)
     with pytest.raises(InputError, match="missing column"):
         read_annotations(path, ids)
+
+
+def test_annotation_file_with_binary_garbage(tmp_path):
+    path = tmp_path / "ann.tsv"
+    path.write_bytes(bytes(range(256)) * 8)
+    with pytest.raises(InputError):
+        read_annotations(path, np.arange(3))

@@ -110,3 +110,14 @@ def graph_case(case):
         "empty": lambda: make_graph(6, 0),
         "complete": lambda: make_graph(9, 81, seed=9),
     }[case]()
+
+
+def expected(df, root_id):
+    rows = df[df["Presynaptic_ID"] == root_id]
+    return pd.DataFrame(
+        {
+            "post_id": rows["Postsynaptic_ID"].to_numpy(),
+            "count": rows["Connectivity"].to_numpy(),
+            "sign": rows["Excitatory"].to_numpy(),
+        }
+    )

@@ -196,3 +196,17 @@ def test_real_flywire_data(real_data):
     assert len(ids) == 138_639
     assert len(df) == 15_091_983
     assert int(df["Connectivity"].sum()) == 54_492_922
+
+
+def test_connection_file_that_is_not_parquet(tmp_path):
+    path = tmp_path / "conn.parquet"
+    path.write_bytes(b"this is not a parquet file\n" * 10)
+    with pytest.raises(InputError, match="Parquet"):
+        read_connections(path, np.arange(3))
+
+
+def test_neuron_file_with_binary_garbage(tmp_path):
+    path = tmp_path / "neurons.csv"
+    path.write_bytes(bytes(range(256)) * 8)
+    with pytest.raises(InputError):
+        read_neurons(path)

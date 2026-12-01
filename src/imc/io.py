@@ -43,11 +43,14 @@ def read_neurons(path) -> np.ndarray:
 
 
 def read_connections(path, ids: np.ndarray) -> pd.DataFrame:
-    present = pq.read_schema(path).names
-    missing = [c for c in REQUIRED_COLUMNS if c not in present]
-    if missing:
-        raise InputError(f"{path}: missing column(s): {missing}")
-    table = pq.read_table(path, columns=list(REQUIRED_COLUMNS))
+    try:
+        present = pq.read_schema(path).names
+        missing = [c for c in REQUIRED_COLUMNS if c not in present]
+        if missing:
+            raise InputError(f"{path}: missing column(s): {missing}")
+        table = pq.read_table(path, columns=list(REQUIRED_COLUMNS))
+    except pa.ArrowException as exc:
+        raise InputError(f"{path}: not a readable Parquet file: {exc}") from exc
 
     columns = {}
     for name in REQUIRED_COLUMNS:
