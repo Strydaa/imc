@@ -68,6 +68,8 @@ imc/
   reference/{immortal_codec.py,l2_experiment.py}
   data/            (gitignore)
 ```
+Not: `bench/run_bench.py` açılmadı; ölçümü `imc bench` komutu yapar (kod: `src/imc/bench.py`).
+Ham sonuçlar `bench/results.jsonl`, rapor `bench/RESULTS.md`.
 
 Bağımlılıklar: numpy, pandas, pyarrow, scipy, zstandard; geliştirme: pytest, hypothesis.
 CLI için standart `argparse`.
