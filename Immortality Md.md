@@ -27,7 +27,8 @@ Bu bir varsayım; 7. günden sonra 3-5 kişiyle sınanacak.
 RCM sonucu ortama göre değişti; nedeni doğrulanmadı (scipy sürümü olabilir).
 RESULTS.md'ye sürümler yazılır. Diğer dört sıralama iki ortamda aynı çıktı.
 
-Bloklu biçim henüz ölçülmedi. Blokların sıkıştırmayı bir miktar kötüleştirmesi beklenir.
+Bloklu biçim ölçüldü (ayrıntı: bench/RESULTS.md). Taraf>sınıf>tip sırasında lzma ile B=256: 19,87 MB, B=1024: 19,66 MB,
+B=4096: 19,62 MB, B=16384: 19,61 MB; zstd ile 20,10-20,13 MB. Bloklar sıkıştırmayı en fazla 0,26 MB kötüleştirdi.
 
 ## 3. Gereksinimler
 1. Girdi: Parquet. Sütunlar: Presynaptic_ID, Postsynaptic_ID, Presynaptic_Index,
@@ -169,8 +170,10 @@ annotations verilmezse ve sıralama onu istiyorsa açık hata ver.
 - İleri: WebGraph (yalnız topoloji, ayrı tabloda)
 - Makine ve kütüphane sürümleri RESULTS.md'ye yazılır.
 
-**Hedefler (ölçülmedi):** dosya <= 21 MB; medyan sorgu < 50 ms.
-Tutmazsa gerçek sayı yazılır, hedef sessizce gevşetilmez.
+**Hedefler:** dosya <= 21 MB; medyan sorgu < 50 ms. Ölçüldü (bench/RESULTS.md): dosya hedefi ızgaradaki 8 hücrenin hepsinde
+tutuyor; sorgu hedefi B=256 ve B=1024'te (iki sıkıştırıcıyla) ve B=4096 zstd'de tutuyor, B=4096 lzma'da (73,5 ms) ve
+B=16384'te (259,8 ms lzma, 148,3 ms zstd) tutmuyor.
+Tutmazsa gerçek sayı yazılır, hedef sessizce gevşetilmez; hedef gevşetilmedi.
 
 ## 11. Gün gün
 Her gün: önce oku (1 saat), sonra testi yaz, kodu yaz, ölç, commit at.
