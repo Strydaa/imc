@@ -36,9 +36,9 @@ Aynı bilgi: nöron kimlik listesi + pre, post, count, sign. Yazma süresi yükl
 
 | Biçim | Boyut (MB) | bit/bağlantı | bit/sinaps | yazma (s) | okuma (s) | tepe bellek (MB) | birebir geri okundu |
 |---|---|---|---|---|---|---|---|
-| Parquet+zstd (seviye 19) | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi |
-| gzip CSV (seviye 9) | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi |
-| scipy npz (CSR + kimlik listesi) | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi |
+| Parquet+zstd (seviye 19) | 44.39 | 23.53 | 6.52 | 9.8 | 0.3 | 1390 | evet |
+| gzip CSV (seviye 9) | 65.15 | 34.53 | 9.56 | 57.7 | 2.4 | 1338 | evet |
+| scipy npz (CSR + kimlik listesi) | 49.11 | 26.03 | 7.21 | 9.8 | 0.6 | 1313 | evet |
 | imc (B=16384, lzma) | 19.61 | 10.40 | 2.88 | 24.7 | 10.5 | 1351 | evet |
 
 ## Izgara (side-class-type sırası)
