@@ -76,6 +76,27 @@ Aynı bilgi: nöron kimlik listesi + pre, post, count, sign. Yazma süresi yükl
 | 16384 | lzma | evet | 10.5 | 8.0 | 2117 | - |
 | 16384 | zstd | evet | 9.3 | 7.7 | 2126 | - |
 
+## Gerçek veri testleri (pytest -m real)
+
+Kod sürümü: `a22a11449a742d8e7c03e7c224b6b21009bba4bd`. Her test ayrı bir `pytest` çalıştırmasıyla, ön planda ve tek tek çalıştırıldı. Bu satırlar test çıktılarından alınmış tek çalıştırma kayıtlarıdır; imc bench ölçümü değildir ve yukarıdaki tablolarla aynı yöntemle üretilmedi.
+
+| Test | Sonuç | Test çıktısı |
+|---|---|---|
+| `tests/test_io.py::test_real_flywire_data` | geçti | load: 10.9 s, N=138639, E=15091983 |
+| `tests/test_format.py::test_real_flywire_file[lzma]` | geçti | lzma: 19.66 MB  10.42 bit/connection  2.89 bit/synapse  compress 32s (incl. loading)  decompress 16s |
+| `tests/test_format.py::test_real_flywire_file[zstd]` | geçti | zstd: 20.10 MB  10.66 bit/connection  2.95 bit/synapse  compress 33s (incl. loading)  decompress 15s |
+| `tests/test_roundtrip.py::test_real_flywire_roundtrip[original]` | geçti | original         total  27.28 MB  14.46 bit/connection   4.00 bit/synapse  encode 38s decode 15s  ids=0.20 perm=0.05 degree=0.14 sign=0.02 gap=21.34 count=5.53 |
+| `tests/test_roundtrip.py::test_real_flywire_roundtrip[rcm]` | geçti | rcm              total  22.85 MB  12.11 bit/connection   3.35 bit/synapse  encode 37s decode 15s  ids=0.20 perm=0.33 degree=0.12 sign=0.01 gap=16.75 count=5.43 |
+| `tests/test_roundtrip.py::test_real_flywire_roundtrip[spatial]` | geçti | spatial          total  21.94 MB  11.63 bit/connection   3.22 bit/synapse  encode 38s decode 16s  ids=0.20 perm=0.33 degree=0.13 sign=0.01 gap=15.80 count=5.46 |
+| `tests/test_roundtrip.py::test_real_flywire_roundtrip[celltype]` | geçti | celltype         total  20.08 MB  10.64 bit/connection   2.95 bit/synapse  encode 36s decode 14s  ids=0.20 perm=0.33 degree=0.12 sign=0.01 gap=14.13 count=5.29 |
+| `tests/test_roundtrip.py::test_real_flywire_roundtrip[side-class-type]` | geçti | side-class-type  total  19.61 MB  10.39 bit/connection   2.88 bit/synapse  encode 37s decode 15s  ids=0.20 perm=0.33 degree=0.12 sign=0.01 gap=13.64 count=5.31 |
+| `tests/test_reader.py::test_real_neighbors_match_pandas[lzma]` | geçti | lzma: identical to the pandas filter: random 1000/1000, top-degree 5/5, no-outgoing 200/200 |
+| `tests/test_reader.py::test_real_query_time_meets_the_target[lzma]` | geçti | lzma: file 19.66 MB  open first 99 ms, then 102 / 103 ms  query median 18.7 ms  p95 39.5 ms  max 56.0 ms  (1000 random neurons) |
+| `tests/test_reader.py::test_real_reader_peak_memory[lzma]` | geçti | lzma: peak working set  after imports 101 MB, after open 124 MB (+24), after 1000 queries 144 MB (+43) |
+| `tests/test_reader.py::test_real_neighbors_match_pandas[zstd]` | geçti | zstd: identical to the pandas filter: random 1000/1000, top-degree 5/5, no-outgoing 200/200 |
+| `tests/test_reader.py::test_real_query_time_meets_the_target[zstd]` | geçti | zstd: file 20.10 MB  open first 56 ms, then 48 / 48 ms  query median 10.1 ms  p95 24.4 ms  max 38.1 ms  (1000 random neurons) |
+| `tests/test_reader.py::test_real_reader_peak_memory[zstd]` | geçti | zstd: peak working set  after imports 101 MB, after open 125 MB (+24), after 1000 queries 143 MB (+42) |
+
 ## Yöntem notları
 
 - Her ölçüm ayrı bir süreçte, ön planda ve tek tek çalıştırıldı; tepe bellek o sürecin işletim sistemi tepe çalışma kümesidir (Windows: `PeakWorkingSetSize`).
