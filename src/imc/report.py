@@ -250,6 +250,25 @@ def _verify_section(records):
     ) + [""]
 
 
+def _real_tests_section(records):
+    lines = ["## Gerçek veri testleri (pytest -m real)", ""]
+    runs = _ok(records, "real-tests")
+    if not runs:
+        return lines + [f"Gerçek veri testi kaydı yok: {MISSING}.", ""]
+    run = runs[-1]
+    lines += [
+        f"Kod sürümü: `{_text(run.get('commit'))}`. Her test ayrı bir `pytest` çalıştırmasıyla, ön planda ve tek tek "
+        "çalıştırıldı. Bu satırlar test çıktılarından alınmış tek çalıştırma kayıtlarıdır; imc bench ölçümü değildir "
+        "ve yukarıdaki tablolarla aynı yöntemle üretilmedi.",
+        "",
+    ]
+    rows = [
+        [f"`{t.get('id', MISSING)}`", "geçti" if t.get("passed") else "başarısız", _text(t.get("output"))]
+        for t in run.get("tests", [])
+    ]
+    return lines + _table(["Test", "Sonuç", "Test çıktısı"], rows) + [""]
+
+
 METHOD_NOTES = [
     "## Yöntem notları",
     "",
@@ -283,7 +302,7 @@ def render(records) -> str:
     ]
     for section in (
         _environment_section, _data_section, _competitor_section, _grid_section,
-        _verify_section,
+        _verify_section, _real_tests_section,
     ):
         lines += section(records)
     lines += METHOD_NOTES

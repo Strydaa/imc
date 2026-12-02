@@ -148,3 +148,31 @@ def test_data_counts_come_from_the_latest_record_that_has_each_value():
     q.update({"n_neurons": 138_639, "n_connections": 15_091_983})
     text = report.render([environment(), c, q])
     assert "138,639 nöron, 15,091,983 bağlantı, 54,492,922 sinaps" in text
+
+
+def real_tests_record(**overrides):
+    record = {
+        "kind": "real-tests", "status": "ok", "env_id": "e1", "commit": "a22a114cafe",
+        "tests": [
+            {"id": "tests/test_io.py::test_real_flywire_data", "passed": True,
+             "output": "load: 10.9 s, N=138639, E=15091983"},
+            {"id": "tests/test_reader.py::test_real_query_time_meets_the_target[lzma]", "passed": False,
+             "output": "median 80.0 ms"},
+        ],
+    }
+    record.update(overrides)
+    return record
+
+
+def test_real_test_runs_are_listed_with_their_printed_output():
+    text = report.render([environment(), real_tests_record()])
+    assert "## Gerçek veri testleri" in text
+    assert "test_real_flywire_data" in text and "load: 10.9 s, N=138639, E=15091983" in text
+    assert "geçti" in text and "başarısız" in text
+    assert "a22a114cafe" in text
+    assert "imc bench ölçümü değildir" in text
+
+
+def test_missing_real_test_record_says_olculmedi():
+    text = report.render([environment()])
+    assert "Gerçek veri testi kaydı yok: ölçülmedi" in text
