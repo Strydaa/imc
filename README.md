@@ -10,6 +10,23 @@ Not published on PyPI; install from source.
 
 Tested with: numpy 2.5.5, pandas 3.1.1, pyarrow 26.0.1, scipy 1.18.1, zstandard 0.25.0.
 
+## Review in five minutes
+
+- **What it is:** a data tool. It losslessly compresses the connection table of an already-mapped connectome and
+  answers "what does this neuron connect to?" from the compressed file without loading the rest.
+- **What it is not:** imc does not transfer, scan or emulate neurons. It only works on connection tables that already
+  exist (here the FlyWire fly brain). It is a data-infrastructure step, nothing more.
+- **The result to look at:** the [benchmark table](#benchmarks). The same information takes 19.66 MB with imc
+  (default settings) against 44.39 MB as Parquet+zstd, and every file was read back and verified identical.
+- **Try it in two minutes:** the [toy walkthrough](#quick-start-on-a-toy-table) needs no data. A clean install and
+  every command in it were checked.
+- **Check it on the real data:** [reproduce the FlyWire measurements](#reproduce-the-flywire-measurements) with three
+  public files (about 136 MB to download, about 2 GB of free memory).
+- **Input format caveat:** imc reads the seven-column layout of the `fly-brain` repository's
+  `2025_Connectivity_783.parquet`. Tables with other column names, for example other FlyWire export formats, must be
+  converted first; there is no importer yet.
+- **Known gaps:** see [Limits](#limits).
+
 ## Install
 
 ```
@@ -207,6 +224,34 @@ file size: 19662872 bytes (19.66 MB)
 bits per connection: 10.42
 note: block CRCs are not checked by 'imc info'; run 'imc verify' to check every block against the source.
 ```
+
+## Reproduce the FlyWire measurements
+
+You need the three public files below (about 136 MB, not included in this repository), a few minutes, and free memory:
+the measured peak was about 1.3 GB for `compress` and about 2.1 GB for `verify`.
+
+```
+mkdir data
+curl -L -o data/2025_Connectivity_783.parquet https://raw.githubusercontent.com/eonsystemspbc/fly-brain/main/data/2025_Connectivity_783.parquet
+curl -L -o data/2025_Completeness_783.csv https://raw.githubusercontent.com/eonsystemspbc/fly-brain/main/data/2025_Completeness_783.csv
+curl -L -o data/Supplemental_file1_neuron_annotations.tsv https://raw.githubusercontent.com/flyconnectome/flywire_annotations/main/supplemental_files/Supplemental_file1_neuron_annotations.tsv
+
+imc compress data/2025_Connectivity_783.parquet data/2025_Completeness_783.csv -o fly_783.imc --annotations data/Supplemental_file1_neuron_annotations.tsv
+imc info fly_783.imc
+imc verify fly_783.imc data/2025_Connectivity_783.parquet data/2025_Completeness_783.csv
+imc query fly_783.imc ROOT_ID --top 5
+```
+
+Use any value from the first column of `2025_Completeness_783.csv` as `ROOT_ID`. `imc info` should print what the
+real example above shows, with a file size of 19,662,872 bytes. In our run (the versions listed at the top) the
+file's SHA-256 was `6a50a32bedc3816860ac1751cc098f7b90eceb64d4629d97d3c514597fbabf47`. Other library versions may give
+different bytes, so `imc verify` is the actual check that the file is identical to the source.
+
+The numbers in this README were measured with `imc bench`, which runs the same compress, query and verify code
+as the commands above. To rerun the whole grid, `imc bench` with only the three paths prints the plan and what is done;
+`--stage compress`, `query`, `competitors` and `verify` run one stage each, one process per task, and refuse to start
+a heavy task when too little memory is free. Results are appended to `bench/results.jsonl`; `imc bench --report` rewrites
+`bench/RESULTS.md`.
 
 ## Limits
 

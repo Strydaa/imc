@@ -76,3 +76,38 @@ def test_readme_links_point_to_existing_files(readme):
 
 def test_readme_says_the_data_is_not_distributed(readme):
     assert "does not distribute" in readme or "not included" in readme
+
+
+DATA_URLS = (
+    "https://raw.githubusercontent.com/eonsystemspbc/fly-brain/main/data/2025_Connectivity_783.parquet",
+    "https://raw.githubusercontent.com/eonsystemspbc/fly-brain/main/data/2025_Completeness_783.csv",
+    "https://raw.githubusercontent.com/flyconnectome/flywire_annotations/main/supplemental_files/"
+    "Supplemental_file1_neuron_annotations.tsv",
+)
+
+
+def test_readme_opens_with_a_five_minute_review_block(readme):
+    assert "## Review in five minutes" in readme
+    assert readme.index("## Review in five minutes") < readme.index("## Install")
+
+
+def test_readme_says_what_imc_is_not(readme):
+    block = readme[readme.index("## Review in five minutes"):readme.index("## Install")]
+    assert "does not transfer" in block and "neurons" in block
+
+
+def test_readme_reproduction_section_lists_the_data_sources_and_commands(readme):
+    section = readme[readme.index("## Reproduce the FlyWire measurements"):]
+    for url in DATA_URLS:
+        assert url in section
+    assert "imc compress data/2025_Connectivity_783.parquet data/2025_Completeness_783.csv" in section
+    assert "imc verify fly_783.imc" in section
+
+
+def test_readme_checksum_matches_the_benchmark_record(readme):
+    import json
+
+    records = [json.loads(line) for line in (ROOT / "bench" / "results.jsonl").read_text(encoding="utf-8").splitlines()]
+    compress = [r for r in records if r.get("kind") == "compress" and r.get("status") == "ok"
+                and r.get("block_size") == 1024 and r.get("compressor") == "lzma"]
+    assert compress and compress[-1]["sha256"] in readme
