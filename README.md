@@ -4,7 +4,8 @@ A Python library and command-line tool that losslessly shrinks a connectome conn
 the outputs of a single neuron without decompressing the whole file.
 
 **Status: MVP.** Developed, tested and benchmarked on Windows 11 with Python 3.12.10 (see [Limits](#limits)).
-On Python 3.14.6 only a clean install and the toy walkthrough below were checked; the test suite was not run there.
+On Python 3.14.6 a clean install, the toy walkthrough below and the synthetic test suite (367 tests) were checked;
+the real-data tests and all measurements were run on 3.12 only.
 Not published on PyPI; install from source.
 
 Tested with: numpy 2.5.5, pandas 3.1.1, pyarrow 26.0.1, scipy 1.18.1, zstandard 0.25.0.
@@ -209,8 +210,8 @@ note: block CRCs are not checked by 'imc info'; run 'imc verify' to check every 
 
 ## Limits
 
-- The test suite and all measurements ran on Windows 11 with Python 3.12.10. Python 3.14.6 was tried only for a clean
-  install and the toy walkthrough. Other systems were not tried.
+- All measurements and the real-data tests ran on Windows 11 with Python 3.12.10. Python 3.14.6 was tried for a
+  clean install, the toy walkthrough and the synthetic test suite. Other systems were not tried.
 - Each benchmark value is one run. Repeated runs of the same query benchmark outside `imc bench` gave different
   medians for the same file, and that variation was not measured systematically. The measurements were taken under memory pressure on a machine with 7.3 GiB of
   RAM, so the peak memory figures may understate what is needed. File-cache state was not checked; cold-cache
@@ -224,13 +225,18 @@ note: block CRCs are not checked by 'imc info'; run 'imc verify' to check every 
 imc does not distribute connectome data and none is included in this repository. Run it on files you have
 obtained yourself.
 
-- The FlyWire public release is reported to be licensed CC BY-NC 4.0 (non-commercial use) and to require
-  citing Dorkenwald et al. 2024 (Nature, DOI 10.1038/s41586-024-07558-y) together with its accompanying
-  paper. This was taken from search results, not from the licence text: read the
-  [FlyWire citing guidelines](https://flywire.ai/guidelines) and the terms yourself before publishing results
-  or redistributing data.
-- The input files used for the measurements came from the `fly-brain` repository (Eon Systems) and the
-  `flywire_annotations` repository. Their licences have not been verified.
+- The [FlyWire guidelines page](https://flywire.ai/guidelines) (read on 2026-12-02) states that FlyWire's public
+  release data is made available under licence CC BY-NC 4.0 (non-commercial use), that the latest public release is
+  version 783 (a snapshot from October 2023), and points to a citation guide for crediting the data. The
+  Dorkenwald et al. 2024 paper is Nature, DOI 10.1038/s41586-024-07558-y. The licence of imc does not change the
+  licence of the data: using imc on CC BY-NC data for commercial purposes is your responsibility.
+- The measurements used `2025_Connectivity_783.parquet` and `2025_Completeness_783.csv` from the `fly-brain`
+  repository (Eon Systems) and `Supplemental_file1_neuron_annotations.tsv` from the `flywire_annotations`
+  repository. The `fly-brain` repository declares GPL-2.0-or-later "except where otherwise noted"; whether and how
+  that covers its data files, which derive from FlyWire, was not determined here. The `flywire_annotations`
+  repository has no licence file; its README asks to cite Schlegel et al. 2024 and Dorkenwald et al. 2024 (and
+  further papers for some annotation columns).
+- Check all of this yourself before publishing results or redistributing any data.
 
 ## Development
 
