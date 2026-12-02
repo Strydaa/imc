@@ -39,20 +39,20 @@ Aynı bilgi: nöron kimlik listesi + pre, post, count, sign. Yazma süresi yükl
 | Parquet+zstd (seviye 19) | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi |
 | gzip CSV (seviye 9) | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi |
 | scipy npz (CSR + kimlik listesi) | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi |
-| imc (B=16384, lzma) | 19.61 | 10.40 | 2.88 | 24.7 | ölçülmedi | 1351 | ölçülmedi |
+| imc (B=16384, lzma) | 19.61 | 10.40 | 2.88 | 24.7 | 10.5 | 1351 | evet |
 
 ## Izgara (side-class-type sırası)
 
 | B | sıkıştırıcı | boyut (MB) | bit/sinaps | ≤ 21 MB | açılış (ms) | medyan (ms) | p95 (ms) | < 50 ms | tepe bellek açılış (MB) | tepe bellek sorgu (MB) | tepe bellek sıkıştırma (MB) | açma (s) | doğrulandı |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 256 | lzma | 19.87 | 2.92 | ✓ | 91 | 3.9 | 8.8 | ✓ | 125 | 145 | 1277 | ölçülmedi | ölçülmedi |
-| 256 | zstd | 20.12 | 2.95 | ✓ | 52 | 2.0 | 5.4 | ✓ | 124 | 146 | 1350 | ölçülmedi | ölçülmedi |
-| 1024 | lzma | 19.66 | 2.89 | ✓ | 144 | 27.9 | 58.7 | ✓ | 124 | 145 | 1330 | ölçülmedi | ölçülmedi |
-| 1024 | zstd | 20.10 | 2.95 | ✓ | 90 | 15.4 | 37.4 | ✓ | 124 | 146 | 1351 | ölçülmedi | ölçülmedi |
-| 4096 | lzma | 19.62 | 2.88 | ✓ | 87 | 73.5 | 127.2 | ✗ | 125 | 184 | 1350 | ölçülmedi | ölçülmedi |
-| 4096 | zstd | 20.11 | 2.95 | ✓ | 47 | 40.8 | 71.1 | ✓ | 124 | 182 | 1352 | ölçülmedi | ölçülmedi |
-| 16384 | lzma | 19.61 | 2.88 | ✓ | 89 | 259.8 | 405.8 | ✗ | 125 | 294 | 1351 | ölçülmedi | ölçülmedi |
-| 16384 | zstd | 20.13 | 2.96 | ✓ | 57 | 148.3 | 230.9 | ✗ | 125 | 295 | 1352 | ölçülmedi | ölçülmedi |
+| 256 | lzma | 19.87 | 2.92 | ✓ | 91 | 3.9 | 8.8 | ✓ | 125 | 145 | 1277 | 11.5 | evet |
+| 256 | zstd | 20.12 | 2.95 | ✓ | 52 | 2.0 | 5.4 | ✓ | 124 | 146 | 1350 | 9.4 | evet |
+| 1024 | lzma | 19.66 | 2.89 | ✓ | 144 | 27.9 | 58.7 | ✓ | 124 | 145 | 1330 | 11.6 | evet |
+| 1024 | zstd | 20.10 | 2.95 | ✓ | 90 | 15.4 | 37.4 | ✓ | 124 | 146 | 1351 | 9.7 | evet |
+| 4096 | lzma | 19.62 | 2.88 | ✓ | 87 | 73.5 | 127.2 | ✗ | 125 | 184 | 1350 | 10.6 | evet |
+| 4096 | zstd | 20.11 | 2.95 | ✓ | 47 | 40.8 | 71.1 | ✓ | 124 | 182 | 1352 | 9.7 | evet |
+| 16384 | lzma | 19.61 | 2.88 | ✓ | 89 | 259.8 | 405.8 | ✗ | 125 | 294 | 1351 | 10.5 | evet |
+| 16384 | zstd | 20.13 | 2.96 | ✓ | 57 | 148.3 | 230.9 | ✗ | 125 | 295 | 1352 | 9.3 | evet |
 
 ## Hedefler
 
@@ -65,7 +65,16 @@ Aynı bilgi: nöron kimlik listesi + pre, post, count, sign. Yazma süresi yükl
 
 ## Doğrulama (dosya ↔ kaynak tablolar)
 
-Doğrulama kaydı yok: ölçülmedi.
+| B | sıkıştırıcı | birebir aynı | okuma (s) | kaynak yükleme (s) | tepe bellek (MB) | sorun |
+|---|---|---|---|---|---|---|
+| 1024 | lzma | evet | 11.6 | 8.8 | 2045 | - |
+| 256 | lzma | evet | 11.5 | 8.1 | 1992 | - |
+| 256 | zstd | evet | 9.4 | 8.2 | 1992 | - |
+| 1024 | zstd | evet | 9.7 | 7.9 | 2079 | - |
+| 4096 | lzma | evet | 10.6 | 8.3 | 2018 | - |
+| 4096 | zstd | evet | 9.7 | 7.6 | 2098 | - |
+| 16384 | lzma | evet | 10.5 | 8.0 | 2117 | - |
+| 16384 | zstd | evet | 9.3 | 7.7 | 2126 | - |
 
 ## Yöntem notları
 
