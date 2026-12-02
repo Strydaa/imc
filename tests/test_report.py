@@ -112,3 +112,30 @@ def test_write_report_reads_results_file(tmp_path):
     out = tmp_path / "RESULTS.md"
     report.write(results, out)
     assert "TestCPU 9000" in out.read_text(encoding="utf-8")
+
+
+def test_grid_size_falls_back_to_the_measured_file_size_of_a_query_record():
+    q = query(1024, "lzma", 0.0228)
+    q["size_bytes"] = 19_662_872
+    row = [l for l in report.render([environment(), q]).splitlines() if l.startswith("| 1024 | lzma")][0]
+    assert "19.66" in row and "✓" in row
+    assert "ölçülmedi" in row
+
+
+def test_report_explains_why_heavy_stages_can_be_missing():
+    text = report.render([environment()])
+    assert "bellek yetersizse" in text
+
+
+def test_data_section_uses_the_counts_from_a_query_record_header():
+    q = query(1024, "lzma", 0.0228)
+    q.update({"n_neurons": 138_639, "n_connections": 15_091_983})
+    text = report.render([environment(), q])
+    assert "138,639 nöron" in text and "15,091,983 bağlantı" in text
+    assert "ölçülmedi sinaps" in text
+
+
+def test_method_notes_do_not_claim_measurements_that_were_not_made():
+    text = report.render([environment()])
+    assert "geri okunup kaynakla birebir karşılaştırıldı" not in text
+    assert "Dosyalar yazıldıktan sonra okundu" not in text

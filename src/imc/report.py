@@ -91,9 +91,10 @@ def _data_section(records):
     for record in _ok(records, "environment"):
         if record.get("data"):
             env = record
-    compress = _ok(records, "compress")
-    if compress:
-        c = compress[-1]
+    counted = (_ok(records, "compress") + _ok(records, "query"))
+    counted = [r for r in counted if isinstance(r.get("n_neurons"), int)]
+    if counted:
+        c = counted[-1]
         lines.append(
             f"{_number(c.get('n_neurons'), ',d')} nöron, {_number(c.get('n_connections'), ',d')} bağlantı, "
             f"{_number(c.get('n_synapses'), ',d')} sinaps."
@@ -170,14 +171,15 @@ def _grid_rows(records):
             c = _latest(records, "compress", block_size=b, compressor=comp)
             q = _latest(records, "query", block_size=b, compressor=comp)
             v = _latest(records, "verify", block_size=b, compressor=comp)
-            size_ok = None if c is None else c["size_bytes"] <= SIZE_TARGET_BYTES
+            size_bytes = c["size_bytes"] if c else (q.get("size_bytes") if q else None)
+            size_ok = None if size_bytes is None else size_bytes <= SIZE_TARGET_BYTES
             median_ok = None if q is None else q["median_s"] < MEDIAN_TARGET_SECONDS
             verdicts.append((b, comp, size_ok, median_ok))
             opens = q.get("open_s") if q else None
             rows.append([
                 str(b),
                 comp,
-                _number(c.get("size_bytes") if c else None, ".2f", 1e-6),
+                _number(size_bytes, ".2f", 1e-6),
                 _number(c.get("bits_per_synapse") if c else None, ".2f"),
                 _mark(size_ok),
                 _number(opens[0] if opens else None, ".0f", 1e3),
@@ -251,12 +253,17 @@ METHOD_NOTES = [
     "- Sorgu ölçümü: açılış süresi ayrı (ilk açılış ve sonraki iki açılış); sonra tohum 0 ile seçilen "
     "rastgele nöronlar için `neighbors` çağrılarının her biri ayrı zamanlanır. Medyan ve p95 `numpy.percentile` "
     "(doğrusal) ile hesaplanır.",
-    "- Dosyalar yazıldıktan sonra okundu; işletim sistemi dosya önbelleği büyük olasılıkla sıcaktı. "
-    "Soğuk önbellek ölçülmedi.",
-    "- Rakipler: kenarlar (pre, post) sıralı; pre/post/count int32, sign int8. Parquet için zstd seviye 19, "
-    "gzip CSV için seviye 9, scipy npz için `save_npz(compressed=True)` (zlib varsayılanı). Her rakip geri "
-    "okunup kaynakla birebir karşılaştırıldı.",
+    "- Dosya önbelleğinin durumu denetlenmedi; ölçümler sıcak ya da soğuk önbellekle yapılmış olabilir. "
+    "Soğuk önbellek ölçümü ayrıca yapılmadı.",
+    "- Rakip ölçümleri tasarımı: kenarlar (pre, post) sıralı; pre/post/count int32, sign int8. Parquet için "
+    "zstd seviye 19, gzip CSV için seviye 9, scipy npz için `save_npz(compressed=True)` (zlib varsayılanı). "
+    "Bir rakip ölçüldüğünde geri okunup kaynakla birebir karşılaştırılır ve sonuç tabloda "
+    "\"birebir geri okundu\" sütununda görünür.",
     f"- \"{MISSING}\": bu ortamda o ölçüm yapılmadı ya da yapılamadı; tahmin yazılmadı.",
+    "- Ağır aşamalar (compress, competitors, verify) boş bellek yetersizse hiç başlatılmaz ve kayıt "
+    "bırakmaz; ilgili hücreler bu yüzden \"" + MISSING + "\" kalır.",
+    "- Izgara tablosunda boyut, `compress` kaydı yoksa sorgu kaydındaki ölçülmüş dosya boyutundan alınır; "
+    "bit/sinaps için sinaps sayısı gerektiğinden o hücre `compress` kaydı olmadan boş kalır.",
     "",
 ]
 
