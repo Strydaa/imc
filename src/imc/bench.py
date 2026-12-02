@@ -308,15 +308,19 @@ def _parse_block_sizes(text):
 def _parse_only(text):
     if text is None:
         return None
-    pairs = set()
+    selected = set()
     for part in text.split(","):
+        if part in COMPETITORS:
+            selected.add(part)
+            continue
         size, _, compressor = part.partition(":")
         if not size.isdigit() or compressor not in COMPRESSORS:
             raise InputError(
-                f"--only expects B:COMPRESSOR pairs such as 1024:lzma, got {part!r}"
+                f"--only expects B:COMPRESSOR pairs such as 1024:lzma or competitor names "
+                f"{COMPETITORS}, got {part!r}"
             )
-        pairs.add((int(size), compressor))
-    return pairs
+        selected.add((int(size), compressor))
+    return selected
 
 
 def _grid_files(work_dir, block_sizes):
@@ -376,7 +380,9 @@ def build_tasks(
     order=BENCH_ORDER,
 ):
     work_dir = Path(work_dir)
-    only = set(only) if only is not None else None
+    pairs = {o for o in only if isinstance(o, tuple)} or None if only is not None else None
+    names = {o for o in only if isinstance(o, str)} or None if only is not None else None
+    only = pairs
     tasks = []
 
     if stage == "compress":
@@ -395,6 +401,8 @@ def build_tasks(
                 })
     elif stage == "competitors":
         for name in COMPETITORS:
+            if names is not None and name not in names:
+                continue
             tasks.append({
                 "kind": "competitor", "heavy": True, "label": name, "name": name,
                 "key": f"competitor|{name}|src={fp_id}",

@@ -461,3 +461,26 @@ def test_report_option_needs_no_source_files(capsys, world):
     assert code == 0, err
     assert "TestCPU" in world.report.read_text(encoding="utf-8")
     json.loads(world.results.read_text().splitlines()[0])
+
+
+def test_only_accepts_a_competitor_name(capsys, world, inprocess):
+    code, _, err = run(capsys, *argv(world, "--stage", "competitors", "--only", "scipy-npz"))
+    assert code == 0, err
+    assert len(inprocess) == 1 and inprocess[0].startswith("competitor|scipy-npz|")
+
+
+def test_only_with_competitor_names_leaves_the_grid_unfiltered(capsys, world, inprocess):
+    code, _, err = run(capsys, *argv(world, "--stage", "compress", "--only", "scipy-npz"))
+    assert code == 0, err
+    assert len(inprocess) == 4
+
+
+def test_only_with_grid_pairs_leaves_competitors_unfiltered(capsys, world, inprocess):
+    code, _, err = run(capsys, *argv(world, "--stage", "competitors", "--only", "4:lzma"))
+    assert code == 0, err
+    assert len(inprocess) == 3
+
+
+def test_only_rejects_an_unknown_competitor_name(capsys, world):
+    code, _, err = run(capsys, *argv(world, "--stage", "competitors", "--only", "winzip"))
+    assert code == 2 and "only" in err
