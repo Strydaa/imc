@@ -22,7 +22,7 @@ Bu dosya `imc bench --report` ile `bench/results.jsonl` kaydından üretilir, el
 
 ## Veri
 
-138,639 nöron, 15,091,983 bağlantı, ölçülmedi sinaps.
+138,639 nöron, 15,091,983 bağlantı, 54,492,922 sinaps.
 
 | Dosya | Boyut (MB) | SHA-256 (ilk 12) |
 |---|---|---|

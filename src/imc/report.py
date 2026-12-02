@@ -91,13 +91,18 @@ def _data_section(records):
     for record in _ok(records, "environment"):
         if record.get("data"):
             env = record
-    counted = (_ok(records, "compress") + _ok(records, "query"))
-    counted = [r for r in counted if isinstance(r.get("n_neurons"), int)]
-    if counted:
-        c = counted[-1]
+    counted = _ok(records, "compress") + _ok(records, "query")
+
+    def latest(key):
+        for record in reversed(counted):
+            if isinstance(record.get(key), int):
+                return record[key]
+        return None
+
+    if latest("n_neurons") is not None:
         lines.append(
-            f"{_number(c.get('n_neurons'), ',d')} nöron, {_number(c.get('n_connections'), ',d')} bağlantı, "
-            f"{_number(c.get('n_synapses'), ',d')} sinaps."
+            f"{_number(latest('n_neurons'), ',d')} nöron, {_number(latest('n_connections'), ',d')} bağlantı, "
+            f"{_number(latest('n_synapses'), ',d')} sinaps."
         )
     else:
         lines.append(f"Nöron/bağlantı/sinaps sayıları: {MISSING}.")

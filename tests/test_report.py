@@ -139,3 +139,12 @@ def test_method_notes_do_not_claim_measurements_that_were_not_made():
     text = report.render([environment()])
     assert "geri okunup kaynakla birebir karşılaştırıldı" not in text
     assert "Dosyalar yazıldıktan sonra okundu" not in text
+
+
+def test_data_counts_come_from_the_latest_record_that_has_each_value():
+    c = compress(1024, "lzma", 19_662_872)
+    c.update({"n_neurons": 138_639, "n_connections": 15_091_983, "n_synapses": 54_492_922})
+    q = query(1024, "lzma", 0.0228)
+    q.update({"n_neurons": 138_639, "n_connections": 15_091_983})
+    text = report.render([environment(), c, q])
+    assert "138,639 nöron, 15,091,983 bağlantı, 54,492,922 sinaps" in text
