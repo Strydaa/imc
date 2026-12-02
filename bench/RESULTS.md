@@ -17,12 +17,18 @@ Bu dosya `imc bench --report` ile `bench/results.jsonl` kaydından üretilir, el
 | scipy | 1.18.1 |
 | zstandard | 0.25.0 |
 | imc | 0.1.0 |
-| git commit | 68749f76f9668ec92cb0271f95801dca93ddc34f |
+| git commit | 1cbf773d95f8bfc4c25f3e9b607f0409ccca5358 |
 | ortam imzası | 212d3d51ef72 |
 
 ## Veri
 
 138,639 nöron, 15,091,983 bağlantı, ölçülmedi sinaps.
+
+| Dosya | Boyut (MB) | SHA-256 (ilk 12) |
+|---|---|---|
+| conn | 100.80 | efeb23fb9909 |
+| neurons | 3.47 | 52b0ac6094cd |
+| annotations | 31.72 | b214970b55d2 |
 
 ## Rakiplerle karşılaştırma
 
@@ -33,29 +39,29 @@ Aynı bilgi: nöron kimlik listesi + pre, post, count, sign. Yazma süresi yükl
 | Parquet+zstd (seviye 19) | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi |
 | gzip CSV (seviye 9) | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi |
 | scipy npz (CSR + kimlik listesi) | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi |
-| imc | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi |
+| imc (B=16384, lzma) | 19.61 | 10.40 | 2.88 | 24.7 | ölçülmedi | 1351 | ölçülmedi |
 
 ## Izgara (side-class-type sırası)
 
 | B | sıkıştırıcı | boyut (MB) | bit/sinaps | ≤ 21 MB | açılış (ms) | medyan (ms) | p95 (ms) | < 50 ms | tepe bellek açılış (MB) | tepe bellek sorgu (MB) | tepe bellek sıkıştırma (MB) | açma (s) | doğrulandı |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 256 | lzma | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi |
-| 256 | zstd | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi |
-| 1024 | lzma | 19.66 | ölçülmedi | ✓ | 144 | 27.9 | 58.7 | ✓ | 124 | 145 | ölçülmedi | ölçülmedi | ölçülmedi |
-| 1024 | zstd | 20.10 | ölçülmedi | ✓ | 90 | 15.4 | 37.4 | ✓ | 124 | 146 | ölçülmedi | ölçülmedi | ölçülmedi |
-| 4096 | lzma | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi |
-| 4096 | zstd | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi |
-| 16384 | lzma | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi |
-| 16384 | zstd | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi |
+| 256 | lzma | 19.87 | 2.92 | ✓ | 91 | 3.9 | 8.8 | ✓ | 125 | 145 | 1277 | ölçülmedi | ölçülmedi |
+| 256 | zstd | 20.12 | 2.95 | ✓ | 52 | 2.0 | 5.4 | ✓ | 124 | 146 | 1350 | ölçülmedi | ölçülmedi |
+| 1024 | lzma | 19.66 | 2.89 | ✓ | 144 | 27.9 | 58.7 | ✓ | 124 | 145 | 1330 | ölçülmedi | ölçülmedi |
+| 1024 | zstd | 20.10 | 2.95 | ✓ | 90 | 15.4 | 37.4 | ✓ | 124 | 146 | 1351 | ölçülmedi | ölçülmedi |
+| 4096 | lzma | 19.62 | 2.88 | ✓ | 87 | 73.5 | 127.2 | ✗ | 125 | 184 | 1350 | ölçülmedi | ölçülmedi |
+| 4096 | zstd | 20.11 | 2.95 | ✓ | 47 | 40.8 | 71.1 | ✓ | 124 | 182 | 1352 | ölçülmedi | ölçülmedi |
+| 16384 | lzma | 19.61 | 2.88 | ✓ | 89 | 259.8 | 405.8 | ✗ | 125 | 294 | 1351 | ölçülmedi | ölçülmedi |
+| 16384 | zstd | 20.13 | 2.96 | ✓ | 57 | 148.3 | 230.9 | ✗ | 125 | 295 | 1352 | ölçülmedi | ölçülmedi |
 
 ## Hedefler
 
-- Dosya ≤ 21 MB (21.000.000 bayt) tutan: B=1024 lzma, B=1024 zstd
+- Dosya ≤ 21 MB (21.000.000 bayt) tutan: B=256 lzma, B=256 zstd, B=1024 lzma, B=1024 zstd, B=4096 lzma, B=4096 zstd, B=16384 lzma, B=16384 zstd
 - Dosya ≤ 21 MB tutmayan: yok
-- Medyan sorgu < 50 ms tutan: B=1024 lzma, B=1024 zstd
-- Medyan sorgu < 50 ms tutmayan: yok
-- Dosya hedefi için ölçülmedi: B=256 lzma, B=256 zstd, B=4096 lzma, B=4096 zstd, B=16384 lzma, B=16384 zstd
-- Sorgu hedefi için ölçülmedi: B=256 lzma, B=256 zstd, B=4096 lzma, B=4096 zstd, B=16384 lzma, B=16384 zstd
+- Medyan sorgu < 50 ms tutan: B=256 lzma, B=256 zstd, B=1024 lzma, B=1024 zstd, B=4096 zstd
+- Medyan sorgu < 50 ms tutmayan: B=4096 lzma, B=16384 lzma, B=16384 zstd
+- Dosya hedefi için ölçülmedi: yok
+- Sorgu hedefi için ölçülmedi: yok
 
 ## Doğrulama (dosya ↔ kaynak tablolar)
 
